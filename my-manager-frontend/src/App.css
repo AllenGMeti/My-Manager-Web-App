@@ -1,0 +1,203 @@
+/* Global reset: ensure consistent box sizing and remove default margins/padding */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* Base body styling: dark background, monospace font, light text */
+body {
+    font-family: 'Courier New', monospace;
+    background: #0e0e0e;
+    color: #e0e0e0;
+    min-height: 100vh;
+}
+
+/* Navbar styling: dark background, horizontal layout, spacing */
+nav {
+    background: #111;
+    padding: 14px 24px;
+    border-bottom: 1px solid #222;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+/* Navbar brand text */
+nav span {
+    font-weight: bold;
+    font-size: 16px;
+    color: #00ff88;
+    margin-right: auto;
+    letter-spacing: 1px;
+}
+
+/* Navbar links */
+nav a {
+    color: #888;
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Hover and active states for links */
+nav a:hover {
+    color: #00ff88;
+}
+
+nav a.active {
+    color: #00ff88;
+}
+
+/* Page container styling */
+.page {
+    padding: 40px 24px;
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+/* Headings */
+h1 {
+    font-size: 24px;
+    color: #ffffff;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+}
+
+h2 {
+    font-size: 20px;
+    color: #ffffff;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+}
+
+h3 {
+    font-size: 15px;
+    color: #e0e0e0;
+    margin-bottom: 6px;
+}
+
+/* Paragraphs */
+p {
+    color: #666;
+    font-size: 13px;
+    margin-bottom: 6px;
+    line-height: 1.6;
+}
+
+/* Buttons: neon green border, hover effect */
+button {
+    padding: 8px 18px;
+    margin: 4px;
+    border: 1px solid #00ff88;
+    border-radius: 3px;
+    background: transparent;
+    color: #00ff88;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+}
+
+button:hover {
+    background: #00ff88;
+    color: #0e0e0e;
+}
+
+/* Task card styling: dark background, neon left border, hover effect */
+.task-card {
+    background: #111;
+    border: 1px solid #222;
+    border-left: 3px solid #00ff88;
+    border-radius: 3px;
+    padding: 16px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+}
+
+.task-card:hover {
+    border-left-color: #00ffcc;
+    border-color: #333;
+}
+
+.task-card h3 {
+    color: #fff;
+    margin-bottom: 6px;
+}
+
+/* Form labels */
+label {
+    font-size: 11px;
+    color: #555;
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Form inputs, textareas, selects */
+input[type='text'],
+input[type='date'],
+input[type='email'],
+input[type='password'],
+textarea,
+select {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    border: 1px solid #222;
+    border-radius: 3px;
+    background: #111;
+    color: #e0e0e0;
+    font-size: 13px;
+    font-family: 'Courier New', monospace;
+}
+
+/* Focus state for inputs */
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+    border-color: #00ff88;
+}
+
+/* Error message styling */
+.error {
+    color: #ff4444;
+    font-size: 12px;
+    margin-top: -10px;
+    margin-bottom: 12px;
+}
+
+/* Detail card styling: similar to task card but larger padding */
+detail-card {
+    background: #111;
+    border: 1px solid #222;
+    border-left: 3px solid #00ff88;
+    border-radius: 3px;
+    padding: 24px;
+}
+
+/* Detail row: flex layout for key/value pairs */
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid #1a1a1a;
+    font-size: 13px;
+}
+
+.detail-row span:first-child {
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 11px;
+}
+
+.detail-row span:last-child {
+    color: #00ff88;
+}
