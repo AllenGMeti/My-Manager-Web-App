@@ -29,8 +29,8 @@ export default function RemindersEngine() {
         updateTask(t.id, patch).finally(() => inFlight.current.delete(t.id))
       })
 
-      if (due.length === 1) toast(`⏰ ${due[0].title}`, { duration: 12000, kind: 'reminder' })
-      else toast(`⏰ ${due.length} reminders: ${due.map((t) => t.title).slice(0, 3).join(', ')}${due.length > 3 ? '…' : ''}`, { duration: 12000, kind: 'reminder' })
+      if (due.length === 1) toast(`${due[0].title}`, { duration: 12000, kind: 'reminder' })
+      else toast(`${due.length} reminders: ${due.map((t) => t.title).slice(0, 3).join(', ')}${due.length > 3 ? '…' : ''}`, { duration: 12000, kind: 'reminder' })
 
       if ('Notification' in window && Notification.permission === 'granted') {
         due.slice(0, 5).forEach((t) => {

@@ -47,7 +47,7 @@ router.post('/register', limiter, handle(async (req, res) => {
   await pool.query('INSERT INTO notes (user_id, title, content) VALUES ($1, $2, $3)', [
     user.id,
     'Welcome',
-    '# Welcome 👋\n\nThis is your notes space. Write in **markdown**, link notes with [[wikilinks]], and tag with #ideas.\n\n- [ ] Try creating a new note with `Alt+N`\n- [ ] Jump anywhere with `Ctrl+P` (or `Ctrl+K`)\n- [ ] Add a task with a reminder on the Workflow page\n',
+    '# Welcome \n\nThis is your notes space. Write in **markdown**, link notes with [[wikilinks]], and tag with #ideas.\n\n- [ ] Try creating a new note with `Alt+N`\n- [ ] Jump anywhere with `Ctrl+P` (or `Ctrl+K`)\n- [ ] Add a task with a reminder on the Workflow page\n',
   ])
   res.status(201).json({ token: sign(user), username: user.username })
 }))

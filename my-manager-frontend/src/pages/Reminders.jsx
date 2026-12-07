@@ -68,7 +68,7 @@ export default function Reminders() {
       )}
       {perm === 'denied' && <div className="banner warn">Notifications are blocked in your browser settings. You’ll still see in-app alerts.</div>}
 
-      <Section title="Needs attention" items={attention} empty="You’re all caught up. 🎉"
+      <Section title="Needs attention" items={attention} empty="You’re all caught up."
         actions={(t) => (
           <div className="row-actions">
             {t.remind_at && t.reminder_fired && (<>
