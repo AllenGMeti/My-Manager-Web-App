@@ -1,61 +1,83 @@
-// Importing required modules: mysql2 with promise support and dotenv for environment variables
-const mysql = require('mysql2/promise')
+// Postgres connection pool + schema bootstrap.
+// Works with any Postgres host (Neon, Supabase, Render, local).
+const { Pool } = require('pg')
 require('dotenv').config()
 
-// Creating a connection pool using environment variables for configuration
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  ssl: {
-    rejectUnauthorized: false
-  }
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is not set. See .env.example')
+  process.exit(1)
+}
+
+const useSsl = process.env.DATABASE_SSL !== 'false'
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  max: 10,
 })
 
-// Function to initialize the database: establishes connection and creates tables if missing
+const DEFAULT_STAGES = ['To do', 'In progress', 'Review', 'Done']
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS notes (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL DEFAULT 'Untitled',
+  content TEXT NOT NULL DEFAULT '',
+  folder VARCHAR(255) NOT NULL DEFAULT '',
+  pinned BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notes_user_idx ON notes(user_id);
+
+CREATE TABLE IF NOT EXISTS boards (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  stages JSONB NOT NULL DEFAULT '["To do","In progress","Review","Done"]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS boards_user_idx ON boards(user_id);
+
+CREATE TABLE IF NOT EXISTS tasks (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  board_id INT REFERENCES boards(id) ON DELETE CASCADE,
+  note_id INT REFERENCES notes(id) ON DELETE SET NULL,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  priority VARCHAR(20) NOT NULL DEFAULT 'medium',
+  status VARCHAR(100) NOT NULL DEFAULT 'To do',
+  position DOUBLE PRECISION NOT NULL DEFAULT 0,
+  due DATE,
+  remind_at TIMESTAMPTZ,
+  repeat VARCHAR(20) NOT NULL DEFAULT 'none',
+  reminder_fired BOOLEAN NOT NULL DEFAULT false,
+  done BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tasks_user_idx ON tasks(user_id);
+CREATE INDEX IF NOT EXISTS tasks_board_idx ON tasks(board_id);
+`
+
 async function initDB() {
   try {
-    const conn = await pool.getConnection()
-
-    // Create 'users' table with unique username and email, plus password and timestamp
-    await conn.query(`
-      CREATE TABLE IF NOT EXISTS users (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        username VARCHAR(100) NOT NULL UNIQUE,
-        email VARCHAR(100) NOT NULL UNIQUE,
-        password VARCHAR(255) NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-      )
-    `)
-
-    // Creating 'tasks' table linked to 'users' table with foreign key, includes task details
-    await conn.query(`
-      CREATE TABLE IF NOT EXISTS tasks (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        title VARCHAR(255) NOT NULL,
-        description VARCHAR(500),
-        priority VARCHAR(20) DEFAULT 'medium',
-        due VARCHAR(50),
-        done TINYINT DEFAULT 0,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id)
-      )
-    `)
-
-    // Releasing connection back to pool and confirm success
-    conn.release()
-    console.log('Connected to MySQL database')
+    await pool.query(SCHEMA)
+    console.log('Database ready')
   } catch (err) {
-    // Handle and log connection or query errors
-    console.log('Database connection failed:', err.message)
+    console.error('Database initialisation failed:', err.message)
+    process.exit(1)
   }
 }
 
-// Running initialization immediately when file is loaded
-initDB()
-
-// Exporting the pool so other modules can query the database
-module.exports = pool
+module.exports = { pool, initDB, DEFAULT_STAGES }

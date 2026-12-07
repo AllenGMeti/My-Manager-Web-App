@@ -1,100 +1,83 @@
-// Importing React hooks, router utilities, components, and API services
-import { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import Navbar from './components/Navbar'
-import Home from './pages/Home'
-import List from './pages/List'
-import Details from './pages/Details'
-import AddTask from './pages/AddTask'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import { getTasks, addTask, updateTask, deleteTask } from './services/api'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { ToastProvider } from './context/Toasts'
+import { DataProvider, useData } from './context/Data'
+import RemindersEngine from './components/RemindersEngine'
+import QuickSwitcher from './components/QuickSwitcher'
+import Auth from './pages/Auth'
+import Notes from './pages/Notes'
+import Workflow from './pages/Workflow'
+import Reminders from './pages/Reminders'
 
-// Main App component: manages authentication, tasks state, and routing
-function App() {
-    const [tasks, setTasks] = useState([]) // State for tasks
-    const [token, setToken] = useState(localStorage.getItem('token')) // State for JWT token
+function Shell({ onLogout }) {
+  const { tasks } = useData()
+  const [switcher, setSwitcher] = useState(false)
+  const username = localStorage.getItem('username')
 
-    // Fetch tasks when token is available (user logged in)
-    useEffect(() => {
-        if (token) {
-            getTasks()
-                .then(res => setTasks(res.data))
-                .catch(err => console.log(err))
-        }
-    }, [token])
-
-    // Handlers for CRUD operations on tasks
-    async function handleAddTask(taskData) {
-        try {
-            await addTask(taskData)
-            const res = await getTasks()
-            setTasks(res.data)
-        } catch (err) {
-            console.log(err)
-        }
+  // Ctrl/Cmd + P or K opens the quick switcher
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && ['p', 'k'].includes(e.key.toLowerCase())) { e.preventDefault(); setSwitcher((s) => !s) }
     }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
-    async function handleDeleteTask(id) {
-        try {
-            await deleteTask(id)
-            setTasks(tasks.filter(task => task.id !== id))
-        } catch (err) {
-            console.log(err)
-        }
-    }
+  const attention = tasks.filter((t) => !t.done && t.remind_at && t.reminder_fired).length
 
-    async function handleToggleTask(id) {
-        const task = tasks.find(t => t.id === id)
-        try {
-            await updateTask(id, { ...task, done: !task.done })
-            const res = await getTasks()
-            setTasks(res.data)
-        } catch (err) {
-            console.log(err)
-        }
-    }
-
-    async function handleUpdateTask(id, taskData) {
-        try {
-            await updateTask(id, taskData)
-            const res = await getTasks()
-            setTasks(res.data)
-        } catch (err) {
-            console.log(err)
-        }
-    }
-
-    // Logout handler: clears localStorage and redirects to login
-    function handleLogout() {
-        localStorage.removeItem('token')
-        localStorage.removeItem('username')
-        window.location.href = '/login'
-    }
-
-    // Routing setup: protects routes based on authentication state
-    return (
-        <BrowserRouter>
-            {token && <Navbar onLogout={handleLogout} />}
-            <Routes>
-                {/* Redirect root path based on login state */}
-                <Route path="/" element={<Navigate to={token ? '/home' : '/login'} />} />
-
-                {/* Auth routes */}
-                <Route path="/login" element={!token ? <Login setToken={setToken} /> : <Navigate to="/home" />} />
-                <Route path="/register" element={!token ? <Register /> : <Navigate to="/home" />} />
-
-                {/* Protected routes */}
-                <Route path="/home" element={token ? <Home tasks={tasks} /> : <Navigate to="/login" />} />
-                <Route path="/list" element={token ? <List tasks={tasks} onDelete={handleDeleteTask} onToggle={handleToggleTask} /> : <Navigate to="/login" />} />
-                <Route path="/details/:id" element={token ? <Details tasks={tasks} /> : <Navigate to="/login" />} />
-                <Route path="/add" element={token ? <AddTask onAdd={handleAddTask} /> : <Navigate to="/login" />} />
-                <Route path="/edit/:id" element={token ? <AddTask tasks={tasks} onUpdate={handleUpdateTask} /> : <Navigate to="/login" />} />
-            </Routes>
-        </BrowserRouter>
-    )
+  return (
+    <div className="shell">
+      <nav className="topnav">
+        <span className="brand">My-Manager</span>
+        <NavLink to="/notes">Notes</NavLink>
+        <NavLink to="/workflow">Workflow</NavLink>
+        <NavLink to="/reminders">Reminders{attention > 0 && <b className="badge">{attention}</b>}</NavLink>
+        <button className="link" onClick={() => setSwitcher(true)} title="Quick switcher (Ctrl+P)">Find</button>
+        <span className="user">{username}</span>
+        <button className="btn" onClick={onLogout}>Logout</button>
+      </nav>
+      <main className="main">
+        <Routes>
+          <Route path="/notes/:id?" element={<Notes />} />
+          <Route path="/workflow" element={<Workflow />} />
+          <Route path="/reminders" element={<Reminders />} />
+          <Route path="*" element={<Navigate to="/notes" replace />} />
+        </Routes>
+      </main>
+      <RemindersEngine />
+      {switcher && <QuickSwitcher onClose={() => setSwitcher(false)} />}
+    </div>
+  )
 }
 
-// Exporting App as the root component
-export default App
+export default function App() {
+  const [token, setToken] = useState(localStorage.getItem('token'))
+
+  function logout() {
+    localStorage.removeItem('token')
+    localStorage.removeItem('username')
+    setToken(null)
+  }
+
+  return (
+    <ToastProvider>
+      <BrowserRouter>
+        {token ? (
+          <DataProvider>
+            <Routes>
+              <Route path="/login" element={<Navigate to="/notes" replace />} />
+              <Route path="/register" element={<Navigate to="/notes" replace />} />
+              <Route path="/*" element={<Shell onLogout={logout} />} />
+            </Routes>
+          </DataProvider>
+        ) : (
+          <Routes>
+            <Route path="/login" element={<Auth mode="login" setToken={setToken} />} />
+            <Route path="/register" element={<Auth mode="register" setToken={setToken} />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        )}
+      </BrowserRouter>
+    </ToastProvider>
+  )
+}
